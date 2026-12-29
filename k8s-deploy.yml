@@ -36,6 +36,8 @@ spec:
       labels:
         app: weewx
     spec:
+      securityContext:
+        fsGroup: 1000
       containers:
         - name: weewx
           image: pettka/weewx:main
@@ -43,14 +45,13 @@ spec:
           ports:
             - containerPort: 8088
               name: http-api
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
           env:
-            - name: TIMEZONE
+            - name: TZ
               value: "Europe/Prague"
-            - name: WEEWX_UID
-              # value: "weewx"
-              value: "0"
-            - name: WEEWX_GID
-              value: "dialout"
           volumeMounts:
           - name: data-volume
             mountPath: /data
@@ -58,21 +59,21 @@ spec:
             mountPath: /data/public_html
             subPath: public_html
           - name: weewx-sshkey
-            # mountPath: /home/weewx/.ssh/id_rsa
-            mountPath: /root/.ssh/id_rsa
+            mountPath: /home/weewx/.ssh/id_rsa
             readOnly: true
             subPath: weewx
         - name: webserver
           image: caddy
           command: ["caddy"]
-          args: ["file-server", "--root", "/data"]
+          args: ["file-server", "--root", "/srv"]
           ports:
             - containerPort: 80
               name: http
           volumeMounts:
           - name: data-volume
-            mountPath: /data
+            mountPath: /srv
             subPath: public_html
+            readOnly: true
       volumes:
         - name: data-volume
           hostPath:
